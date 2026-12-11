@@ -29,6 +29,7 @@
 - perf_counterで計測し、平均・中央値・p95・最小・最大・標本標準偏差・n・失敗件数を出す。
 - NXDOMAINとNODATAは有効な応答として計測する。OS APIは両者とADを判別できない。
 - 失敗は時間の統計から除き、一覧とグラフの失敗件数に表示する。ウォームアップの失敗も一覧に残す。
+- wireformatのRCODEはヘッダー下位4ビットとOPTの上位8ビットを結合する。OPTはAdditionalのルート名1個のみ許可し、拡張RCODEを成功として集計しない。
 - JSON APIは各社独自形式、wireformatはRFC 8484である。modeはjson／wire／bothを受ける。
 - HTTPSはtimeoutを必ず指定し、リダイレクト・再試行・環境の認証情報を使わない。401は直ちに停止する。
 

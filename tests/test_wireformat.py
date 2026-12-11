@@ -55,6 +55,31 @@ class WireTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 core.parse_response(bytes(size))
 
+    def test_extended_rcode(self):
+        # RFC 6891 section 6.1.3: OPT's upper 8 bits precede the header's 4 bits.
+        for high, low, expected in [(1, 0, 16), (1, 3, 19), (255, 15, 4095), (0, 3, 3)]:
+            with self.subTest(high=high, low=low):
+                response = struct.pack('!6H', 0, 0x8180 | low, 0, 0, 0, 1)
+                response += struct.pack('!BHHIH', 0, 41, 1232, (high << 24) | 0x8000, 0)
+                self.assertEqual(core.parse_response(response)['rcode'], expected)
+
+    def test_opt_after_other_additional_record(self):
+        response = struct.pack('!6H', 0, 0x8180, 0, 0, 0, 2)
+        response += struct.pack('!BHHIH', 0, 16, 1, 0x12000000, 2) + b'\x01x'
+        response += struct.pack('!BHHIH', 0, 41, 1232, 0x01000000, 0)
+        parsed = core.parse_response(response)
+        self.assertEqual(parsed['rcode'], 16)
+        self.assertEqual(parsed['answers'], [])
+
+    def test_opt_structure_rejected(self):
+        opt = struct.pack('!BHHIH', 0, 41, 1232, 0x01000000, 0)
+        for counts, records in [
+            ((1, 0, 0), opt), ((0, 1, 0), opt), ((0, 0, 2), opt + opt),
+            ((0, 0, 1), b'\x01x' + opt), ((0, 0, 1), opt[:-1]),
+        ]:
+            with self.subTest(counts=counts, records=records), self.assertRaises(ValueError):
+                core.parse_response(struct.pack('!6H', 0, 0x8180, 0, *counts) + records)
+
     def test_pointer_cycle(self):
         with self.assertRaises(ValueError):
             core.parse_response(bytes.fromhex('000081800001000000000000c00c00010001'))
