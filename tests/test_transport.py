@@ -1,4 +1,5 @@
 import socket
+import struct
 import types
 import unittest
 from unittest.mock import Mock
@@ -95,3 +96,21 @@ class TransportTests(unittest.TestCase):
         self.assertTrue(all(session.get.call_count == 1 for session in sessions[2:]))
         for session in sessions:
             session.close.assert_called_once()
+
+    def test_extended_rcode_is_failed_measurement(self):
+        module = transport()
+        reply = Response()
+        reply.content = struct.pack('!6H', 0, 0x8180, 0, 0, 0, 1)
+        reply.content += struct.pack('!BHHIH', 0, 41, 1232, 0x01000000, 0)
+        session = Mock()
+        session.get.return_value = reply
+        ticks = iter(range(20))
+        records = module.measure_trials(
+            lambda name: module.resolve_doh(name, 'google', 'wire', 5, session),
+            'example.com', 'fixed-fixture', 'repeat', n=2, warmup=1,
+            clock=lambda: next(ticks))
+        summary = module.summarize_records(records)
+        self.assertEqual((summary['n'], summary['failures'], summary['mean']), (0, 2, None))
+        self.assertTrue(all(row['error_type'] == 'ValueError' for row in records))
+        self.assertTrue(all(row['elapsed_ms'] is None for row in records))
+        self.assertEqual(session.get.call_count, 3)

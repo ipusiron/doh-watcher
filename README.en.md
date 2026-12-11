@@ -64,7 +64,7 @@ The graphs below were measured locally on 2026-09-20. Each condition had 5 succe
 3. Pick `mode` — `'json'`, `'wire'` or `'both'` — and run the cells from the top.
 4. Read the per-scenario table and the median bar chart. The last cell compares the DNSSEC AD flag.
 
-Failures are shown by exception type with a safe description, and are left out of the timing statistics. Warm-up failures stay in the list. On HTTP 401 the notebook stops rather than retrying. Nothing asks for credentials.
+Failures are shown by exception type with a safe description, and are left out of the timing statistics. Warm-up failures stay in the list. For wireformat, the RCODE combines the DNS header and the EDNS OPT record; errors such as BADVERS (16) are excluded from timing statistics as failures. On HTTP 401 the notebook stops rather than retrying. Nothing asks for credentials.
 
 ---
 
